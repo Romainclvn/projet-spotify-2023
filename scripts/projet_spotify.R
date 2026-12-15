@@ -1,7 +1,7 @@
-
+setwd("C:/Users/elias/OneDrive/Documents/CY Tech/ING 1/Semestre 1/Data Exploration/Projet Data Explo/Code_dataexplo")
 library(FactoMineR)
 
-data1 = read.csv("data/spotify_clean.csv")
+data1 = read.csv("spotify_clean.csv")
 data1$mode = as.factor(data1$mode)
 data1$collab = as.factor(data1$collab)
 data1$epoque = factor(data1$epoque, levels = c("Avant 2020", "2020-2022", "2023"))
@@ -60,12 +60,18 @@ quanti = c("streams", "in_spotify_playlists", "in_apple_playlists", "in_deezer_p
            "danceability_.", "valence_.", "energy_.", "acousticness_.", "liveness_.", "speechiness_.")
 round(cor(data1[, quanti]), 2)
 
-modele = lm(streams ~ in_spotify_playlists, data = data1)
+data1$log_playlists = log(data1$in_spotify_playlists)
+cor(data1$log_playlists, data1$log_streams)
+modele = lm(log_streams ~ log_playlists, data = data1)
 summary(modele)
-plot(data1$in_spotify_playlists, data1$streams/1e9, pch = 19, cex = 0.5, xlab = "Nombre de playlists Spotify", ylab = "Streams (milliards)",
-     main = "Streams en fonction des playlists Spotify")
-abline(coef(modele)/1e9, col = "red", lwd = 2)
-mean(modele$residuals)
+par(mfrow = c(1, 2), mar = c(5, 4, 4, 2))
+plot(data1$log_playlists, data1$log_streams, pch = 19, cex = 0.5, xlab = "log(playlists Spotify)", ylab = "log(streams)",
+     main = "Streams et playlists (log)")
+abline(modele, col = "red", lwd = 2)
+plot(data1$log_playlists, modele$residuals, pch = 19, cex = 0.5, xlab = "log(playlists Spotify)", ylab = "Résidus",
+     main = "Résidus du modèle")
+abline(h = 0, col = "red", lwd = 2)
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2))
 
 modele2 = lm(energy_. ~ acousticness_., data = data1)
 summary(modele2)
@@ -98,14 +104,16 @@ chisq.test(tab2, correct = FALSE)
 
 data2 = data1[, c("log_streams", "in_spotify_playlists", "in_apple_playlists", "in_deezer_playlists", "bpm",
                   "danceability_.", "valence_.", "energy_.", "acousticness_.", "liveness_.", "speechiness_.")]
-names(data2) = c("log_streams", "playlists_spotify", "playlists_apple", "playlists_deezer", "tempo",
+names(data2) = c("log_streams", "spotify", "apple", "deezer", "tempo",
                  "dansabilite", "positivite", "energie", "acoustique", "live", "paroles")
-acp = PCA(data2, scale.unit = TRUE, ncp = 11, graph = FALSE)
+acp = PCA(data2, scale.unit = TRUE, quanti.sup = 1, ncp = 10, graph = FALSE)
 acp$eig
+set.seed(123)
 print(plot.PCA(acp, choix = "var", axes = c(1, 2), title = "Cercle des corrélations"))
 round(acp$var$coord, 2)
 round(acp$var$cos2, 2)
 round(acp$var$contrib, 1)
+round(acp$quanti.sup$coord, 2)
 
 data3 = scale(data1[, c("bpm", "danceability_.", "valence_.", "energy_.", "acousticness_.", "liveness_.", "speechiness_.")])
 set.seed(123)
@@ -124,6 +132,10 @@ classif$betweenss/classif$totss
 round(aggregate(data1[, c("bpm", "danceability_.", "valence_.", "energy_.", "acousticness_.", "liveness_.", "speechiness_.")],
                 by = list(classe = classif$cluster), FUN = mean), 1)
 tapply(data1$streams, classif$cluster, median)
+data1$classe = as.factor(classif$cluster)
+modele6 = lm(log_streams ~ classe, data = data1)
+summary(modele6)
+anova(modele6)
 
 d = dist(data3, "euclidian")
 cah = hclust(d, "ward.D2")
