@@ -11,7 +11,7 @@ spotify = spotify[-575, ]
 
 # streams en numerique
 spotify$streams = as.numeric(spotify$streams)
-spotify = spotify[spotify$streams >= 10000, ]
+spotify = spotify[spotify$streams >= 5000000, ]
 summary(spotify$streams)
 
 # On garde seulement les variables utiles
