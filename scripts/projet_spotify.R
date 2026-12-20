@@ -1,9 +1,8 @@
-setwd("C:/Users/elias/OneDrive/Documents/CY Tech/ING 1/Semestre 1/Data Exploration/Projet Data Explo/Code_dataexplo")
-# Chargement du package pour l'ACP
+
 library(FactoMineR)
 
 # Lecture des donnees nettoyees
-data1 = read.csv("spotify_clean.csv")
+data1 = read.csv("data/spotify_clean.csv")
 data1$mode = as.factor(data1$mode)
 data1$collab = as.factor(data1$collab)
 data1$epoque = factor(data1$epoque, levels = c("Avant 2020", "2020-2022", "2023"))
